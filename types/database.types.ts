@@ -150,15 +150,15 @@ isOneToOne: false
 { Args: { "": string }; Returns: string
                            },
 "remove_report":
-{ Args: { "p_id": string,"p_note": string }; Returns: undefined
+{ Args: { "p_id": string,"p_note"?: string }; Returns: undefined
                            },
 "resolve_dispute":
-{ Args: { "p_id": string,"p_note": string,"p_outcome": string }; Returns: {
-              "contact_email": string,"outcome": string,"plate": string
+{ Args: { "p_id": string,"p_note"?: string,"p_outcome": string }; Returns: {
+              "contact_email": string,"outcome": string,"plate": string,"report_moved": boolean
             }[]
                            },
 "submit_dispute":
-{ Args: { "p_email": string,"p_proof_path": string,"p_reason": Database["public"]['Enums']["review_reason"],"p_report_id": string }; Returns: string
+{ Args: { "p_email": string,"p_proof_path"?: string,"p_reason": Database["public"]['Enums']["review_reason"],"p_report_id": string }; Returns: string
                            }
           }
           Enums: {

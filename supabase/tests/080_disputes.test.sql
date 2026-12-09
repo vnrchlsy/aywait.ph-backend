@@ -1,5 +1,5 @@
 begin;
-select plan(74);
+select plan(86);
 
 -- ===== seed =====
 insert into auth.users (id, email) values
@@ -9,7 +9,8 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000080ad', 'dsp-admin@aywait.test');
 update profiles set role = 'admin' where id = '00000000-0000-0000-0000-0000000080ad';
 
--- R1, R2 verified on DSP1234; R3 pending; R4 (uphold), R5 (remove), R6 (stale), R7 (email limit) verified.
+-- R1, R2 verified on DSP1234; R3 pending; R6 archived (stale);
+-- R4 (uphold), R5 (remove), R7 (email limit), R8 (moved meanwhile), R9 (legacy row) verified.
 insert into reports (id, plate_display, platform, categories, summary, incident_date, source_type, evidence_path, submitted_by, status)
 values
   ('00000000-0000-0000-0000-0000000081a1', 'DSP 1234', 'grab', '{other}', 'r1', current_date - 1, 'verified_booking', 'a1/1.jpg', '00000000-0000-0000-0000-0000000080a1', 'verified'),
@@ -18,7 +19,9 @@ values
   ('00000000-0000-0000-0000-0000000081a4', 'UPH 1234', 'grab', '{other}', 'r4', current_date - 1, 'verified_booking', 'a2/4.jpg', '00000000-0000-0000-0000-0000000080a2', 'verified'),
   ('00000000-0000-0000-0000-0000000081a5', 'RMV 1234', 'grab', '{other}', 'r5', current_date - 1, 'verified_booking', 'a2/5.jpg', '00000000-0000-0000-0000-0000000080a2', 'verified'),
   ('00000000-0000-0000-0000-0000000081a6', 'STL 1234', 'grab', '{other}', 'r6', current_date - 1, 'verified_booking', 'a3/6.jpg', '00000000-0000-0000-0000-0000000080a3', 'archived'),
-  ('00000000-0000-0000-0000-0000000081a7', 'RTL 1234', 'grab', '{other}', 'r7', current_date - 1, 'verified_booking', 'a3/7.jpg', '00000000-0000-0000-0000-0000000080a3', 'verified');
+  ('00000000-0000-0000-0000-0000000081a7', 'RTL 1234', 'grab', '{other}', 'r7', current_date - 1, 'verified_booking', 'a3/7.jpg', '00000000-0000-0000-0000-0000000080a3', 'verified'),
+  ('00000000-0000-0000-0000-0000000081a8', 'MVD 1234', 'grab', '{other}', 'r8', current_date - 1, 'verified_booking', 'a3/8.jpg', '00000000-0000-0000-0000-0000000080a3', 'verified'),
+  ('00000000-0000-0000-0000-0000000081a9', 'LGC 1234', 'grab', '{other}', 'r9', current_date - 1, 'verified_booking', 'a3/9.jpg', '00000000-0000-0000-0000-0000000080a3', 'verified');
 
 -- ===== schema =====
 select enum_has_labels('public', 'review_reason',
@@ -57,6 +60,14 @@ select isnt((select verified_at from dispute_codes where code_hash = 'h-code'), 
 
 select lives_ok($$select public.create_dispute_code('code@x.test', 'h-code' || g) from generate_series(2, 5) g$$, '2nd-5th code within an hour allowed');
 select throws_ok($$select public.create_dispute_code('CODE@x.test', 'h-code6')$$, 'P0001', 'code_rate_limited', '6th code within an hour (any email case) rate limited');
+
+select lives_ok($$select public.create_dispute_code(' A@B.ph ', 'h-ab1')$$, 'create code for padded mixed-case email');
+select is((select email from dispute_codes where code_hash = 'h-ab1'), 'a@b.ph', 'padded email stored trimmed and lowercase');
+select is(public.check_dispute_code('a@b.ph', 'h-ab1'), true, 'code for '' A@B.ph '' confirmed via ''a@b.ph''');
+select lives_ok($$select public.create_dispute_code(case when g % 2 = 0 then 'a@b.ph' else ' A@B.ph ' end, 'h-ab' || g) from generate_series(2, 5) g$$,
+  '2nd-5th code for '' A@B.ph '' / ''a@b.ph'' allowed');
+select throws_ok($$select public.create_dispute_code('a@b.ph', 'h-ab6')$$, 'P0001', 'code_rate_limited',
+  ''' A@B.ph '' and ''a@b.ph'' share one code bucket');
 
 do $$ begin perform public.create_dispute_code('exp@x.test', 'h-exp'); end $$;
 update dispute_codes set expires_at = now() - interval '1 second' where code_hash = 'h-exp';
@@ -117,25 +128,25 @@ select throws_ok($$select public.submit_dispute('d3@x.test', '00000000-0000-0000
   'P0001', 'invalid_reason', 'legacy reason false_report refused');
 
 -- ===== resolve_dispute =====
-set local role authenticated;
-set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000080a1","role":"authenticated"}';
-select throws_ok($$select * from public.resolve_dispute((select id from public.review_requests limit 1), 'reject', 'x')$$,
-  '42501', null, 'non-admin cannot resolve');
-select throws_ok($$select public.remove_report('00000000-0000-0000-0000-0000000081a2', 'x')$$,
-  '42501', null, 'non-admin cannot remove a report');
-
-reset role;
 create temp table d1_dispute as
   select id from review_requests where report_id = '00000000-0000-0000-0000-0000000081a1';
 grant select on d1_dispute to authenticated;
+select is((select count(*)::int from d1_dispute), 1, 'd1 dispute id captured');
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000080a1","role":"authenticated"}';
+select throws_ok($$select * from public.resolve_dispute((select id from d1_dispute), 'reject', 'x')$$,
+  '42501', null, 'non-admin cannot resolve');
+select throws_ok($$select public.remove_report('00000000-0000-0000-0000-0000000081a2', 'x')$$,
+  '42501', null, 'non-admin cannot remove a report');
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000080ad","role":"authenticated"}';
 select throws_ok($$select * from public.resolve_dispute((select id from d1_dispute), 'maybe', 'x')$$,
   'P0001', 'invalid_outcome', 'unknown outcome refused');
 select results_eq($$select * from public.resolve_dispute((select id from d1_dispute), 'reject', 'Report stands')$$,
-  $$values ('d1@x.test'::text, 'DSP1234'::text, 'reject'::text)$$,
-  'admin reject returns contact email, plate, outcome');
+  $$values ('d1@x.test'::text, 'DSP1234'::text, 'reject'::text, true)$$,
+  'admin reject returns contact email, plate, outcome, report_moved true');
 select throws_ok($$select * from public.resolve_dispute((select id from d1_dispute), 'uphold', 'again')$$,
   'P0001', 'dispute_not_open', 'second resolve refused');
 reset role;
@@ -157,13 +168,18 @@ select throws_ok($$select public.submit_dispute('d2@x.test', '00000000-0000-0000
 do $$ begin
   perform public.create_dispute_code('d4@x.test', 'h-d4');
   perform public.check_dispute_code('d4@x.test', 'h-d4');
-  perform public.submit_dispute('d4@x.test', '00000000-0000-0000-0000-0000000081a4', 'cleared_by_platform', null);
+  perform public.submit_dispute(' D4@X.test ', '00000000-0000-0000-0000-0000000081a4', 'cleared_by_platform');
 end $$;
+select is((select contact_email from review_requests where report_id = '00000000-0000-0000-0000-0000000081a4'), 'd4@x.test',
+  'submit with padded mixed-case email uses the same code and stores the trimmed email');
+update reports set admin_note = 'Earlier note' where id = '00000000-0000-0000-0000-0000000081a4';
 set local role authenticated;
-select results_eq($$select outcome from public.resolve_dispute(
-    (select id from public.review_requests where report_id = '00000000-0000-0000-0000-0000000081a4'), 'uphold', 'Cleared')$$,
-  $$values ('uphold'::text)$$, 'admin uphold');
+select results_eq($$select outcome, report_moved from public.resolve_dispute(
+    (select id from public.review_requests where report_id = '00000000-0000-0000-0000-0000000081a4'), 'uphold')$$,
+  $$values ('uphold'::text, true)$$, 'admin uphold without a note: report_moved true');
 reset role;
+select is((select admin_note from reports where id = '00000000-0000-0000-0000-0000000081a4'), 'Earlier note',
+  'resolve with null note keeps the earlier report note');
 select results_eq(
   $$select r.status::text, r.contested_at, rr.status::text from reports r join review_requests rr on rr.report_id = r.id
     where r.id = '00000000-0000-0000-0000-0000000081a4'$$,
@@ -174,18 +190,36 @@ select results_eq(
 insert into review_requests (plate, report_id, reason, contact_email)
 values ('STL1234', '00000000-0000-0000-0000-0000000081a6', 'wrong_plate', 'stale@x.test');
 set local role authenticated;
-select lives_ok($$select * from public.resolve_dispute(
+select results_eq($$select report_moved from public.resolve_dispute(
     (select id from public.review_requests where report_id = '00000000-0000-0000-0000-0000000081a6'), 'reject', 'late')$$,
-  'reject on a dispute whose report is no longer contested');
+  $$values (false)$$, 'reject on a dispute whose report is no longer contested: report_moved false');
 reset role;
 select is((select status::text from reports where id = '00000000-0000-0000-0000-0000000081a6'), 'archived',
   'stale reject leaves a non-contested report unchanged');
+
+-- report set back to verified by an admin while the dispute was open -> uphold must not archive it
+do $$ begin
+  perform public.create_dispute_code('d8@x.test', 'h-d8');
+  perform public.check_dispute_code('d8@x.test', 'h-d8');
+  perform public.submit_dispute('d8@x.test', '00000000-0000-0000-0000-0000000081a8', 'borrowed_vehicle', null);
+end $$;
+update reports set status = 'verified', contested_at = null where id = '00000000-0000-0000-0000-0000000081a8';
+set local role authenticated;
+select results_eq($$select outcome, report_moved from public.resolve_dispute(
+    (select id from public.review_requests where report_id = '00000000-0000-0000-0000-0000000081a8'), 'uphold', 'late uphold')$$,
+  $$values ('uphold'::text, false)$$, 'uphold after report was set to verified meanwhile: report_moved false');
+reset role;
+select results_eq(
+  $$select r.status::text, rr.status::text from reports r join review_requests rr on rr.report_id = r.id
+    where r.id = '00000000-0000-0000-0000-0000000081a8'$$,
+  $$values ('verified'::text, 'removed'::text)$$,
+  'moved-meanwhile: dispute closed, report stays verified');
 
 -- ===== remove_report =====
 do $$ begin
   perform public.create_dispute_code('d5@x.test', 'h-d5');
   perform public.check_dispute_code('d5@x.test', 'h-d5');
-  perform public.submit_dispute('d5@x.test', '00000000-0000-0000-0000-0000000081a5', 'unredacted_pii', null);
+  perform public.submit_dispute('d5@x.test', '00000000-0000-0000-0000-0000000081a5', 'unredacted_pii');
 end $$;
 select is((select status::text from reports where id = '00000000-0000-0000-0000-0000000081a5'), 'contested', 'R5 contested by dispute');
 set local role authenticated;
@@ -199,10 +233,23 @@ select results_eq(
   $$select status::text, admin_note, resolved_by from review_requests where report_id = '00000000-0000-0000-0000-0000000081a5'$$,
   $$values ('removed'::text, 'Report removed by a moderator'::text, '00000000-0000-0000-0000-0000000080ad'::uuid)$$,
   'remove: open dispute removed with moderator note');
+update reports set admin_note = 'Pending note' where id = '00000000-0000-0000-0000-0000000081a3';
 set local role authenticated;
-select lives_ok($$select public.remove_report('00000000-0000-0000-0000-0000000081a3', null)$$, 'admin removes a pending report');
+select lives_ok($$select public.remove_report('00000000-0000-0000-0000-0000000081a3')$$, 'admin removes a pending report without a note');
 reset role;
-select is((select status::text from reports where id = '00000000-0000-0000-0000-0000000081a3'), 'archived', 'pending report archived');
+select results_eq($$select status::text, admin_note from reports where id = '00000000-0000-0000-0000-0000000081a3'$$,
+  $$values ('archived'::text, 'Pending note'::text)$$, 'pending report archived; null note keeps the earlier note');
+
+-- ===== legacy plate-level rows (report_id null) do not block disputes =====
+insert into review_requests (plate, reason, message, contact_email)
+values ('LGC1234', 'false_report', 'legacy plate-level request', 'legacy@x.test');
+do $$ begin
+  perform public.create_dispute_code('d9@x.test', 'h-d9');
+  perform public.check_dispute_code('d9@x.test', 'h-d9');
+end $$;
+select lives_ok($$select public.submit_dispute('d9@x.test', '00000000-0000-0000-0000-0000000081a9', 'wrong_plate')$$,
+  'open legacy row with report_id null on the plate does not block a dispute');
+select is((select status::text from reports where id = '00000000-0000-0000-0000-0000000081a9'), 'contested', 'R9 contested');
 
 -- ===== per-email limit still applies =====
 insert into review_requests (plate, reason, contact_email) values

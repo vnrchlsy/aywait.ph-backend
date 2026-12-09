@@ -26,6 +26,8 @@ create index dispute_codes_email_created_at_idx on public.dispute_codes (email, 
 alter table public.dispute_codes enable row level security;
 revoke all on public.dispute_codes from anon, authenticated;
 
+-- Emails are keyed as lower(trim(email)) everywhere, so case and stray spaces share one bucket.
+
 -- Issue a code: at most 5 per email per hour; valid 10 minutes.
 create function public.create_dispute_code(p_email text, p_code_hash text)
 returns void
@@ -34,7 +36,7 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_email text := lower(p_email);
+  v_email text := lower(trim(p_email));
 begin
   perform pg_advisory_xact_lock(hashtext('dispute_code:' || coalesce(v_email, '')));
 
@@ -63,7 +65,7 @@ declare
 begin
   select dc.id, dc.code_hash into v_id, v_hash
   from public.dispute_codes dc
-  where dc.email = lower(p_email)
+  where dc.email = lower(trim(p_email))
     and dc.expires_at > now()
     and dc.used_at is null
     and dc.attempts < 5
@@ -86,14 +88,14 @@ end;
 $$;
 
 -- ===== submit: save the dispute and hide the report in one transaction =====
-create function public.submit_dispute(p_email text, p_report_id uuid, p_reason public.review_reason, p_proof_path text)
+create function public.submit_dispute(p_email text, p_report_id uuid, p_reason public.review_reason, p_proof_path text default null)
 returns uuid
 language plpgsql
 security definer
 set search_path = ''
 as $$
 declare
-  v_email text := lower(p_email);
+  v_email text := lower(trim(p_email));
   v_code_id uuid;
   v_plate text;
   v_status public.report_status;
@@ -124,15 +126,17 @@ begin
   end if;
 
   -- Serialize disputes per plate so concurrent submits cannot both pass the checks below.
+  -- Only disputes (report_id set) count; legacy plate-level review rows do not block.
   perform pg_advisory_xact_lock(hashtext(v_plate));
 
   if exists (select 1 from public.review_requests rr
-             where rr.plate = v_plate and rr.status = 'open') then
+             where rr.plate = v_plate and rr.report_id is not null and rr.status = 'open') then
     raise exception 'dispute_active';
   end if;
 
   if exists (select 1 from public.review_requests rr
-             where rr.plate = v_plate and rr.created_at > now() - interval '30 days') then
+             where rr.plate = v_plate and rr.report_id is not null
+               and rr.created_at > now() - interval '30 days') then
     raise exception 'dispute_recent';
   end if;
 
@@ -159,9 +163,10 @@ $$;
 -- ===== admin: resolve a dispute =====
 -- uphold -> dispute removed, report archived; reject -> dispute kept, report verified.
 -- Only an open dispute is resolved, and only a contested report is moved (stale clicks are no-ops
--- on the report). Lock order report -> dispute, same as remove_report.
-create function public.resolve_dispute(p_id uuid, p_outcome text, p_note text)
-returns table (contact_email text, plate text, outcome text)
+-- on the report); report_moved says whether this call changed the report's status.
+-- A null note keeps the report's earlier admin_note. Lock order report -> dispute, same as remove_report.
+create function public.resolve_dispute(p_id uuid, p_outcome text, p_note text default null)
+returns table (contact_email text, plate text, outcome text, report_moved boolean)
 language plpgsql
 security definer
 set search_path = ''
@@ -169,6 +174,7 @@ as $$
 declare
   v_report_id uuid;
   v_dispute public.review_requests%rowtype;
+  v_moved boolean := false;
 begin
   if not public.is_admin() then
     raise exception 'forbidden' using errcode = '42501';
@@ -203,17 +209,18 @@ begin
         contested_at = null,
         reviewed_by = auth.uid(),
         reviewed_at = now(),
-        admin_note = p_note
+        admin_note = coalesce(p_note, r.admin_note)
     where r.id = v_dispute.report_id
       and r.status = 'contested';
+    v_moved := found;
   end if;
 
-  return query select v_dispute.contact_email, v_dispute.plate, p_outcome;
+  return query select v_dispute.contact_email, v_dispute.plate, p_outcome, v_moved;
 end;
 $$;
 
 -- ===== admin: remove a report (from any visible or pending state) =====
-create function public.remove_report(p_id uuid, p_note text)
+create function public.remove_report(p_id uuid, p_note text default null)
 returns void
 language plpgsql
 security definer
@@ -229,7 +236,7 @@ begin
       contested_at = null,
       reviewed_by = auth.uid(),
       reviewed_at = now(),
-      admin_note = p_note
+      admin_note = coalesce(p_note, r.admin_note)
   where r.id = p_id
     and r.status in ('verified', 'contested', 'pending');
 
