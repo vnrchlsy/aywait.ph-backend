@@ -1,10 +1,14 @@
 begin;
 select plan(41);
 
+-- Tests assume empty tables; clear dev fixtures (rolled back at the end).
+delete from review_requests;
+delete from reports;
+
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000d1', 'pax1@aywait.test'),
   ('00000000-0000-0000-0000-0000000000d2', 'pax2@aywait.test'),
-  ('00000000-0000-0000-0000-0000000000d3', 'admin@aywait.test'),
+  ('00000000-0000-0000-0000-0000000000d3', 'rls-admin@aywait.test'),
   ('00000000-0000-0000-0000-0000000000d4', 'pax4@aywait.test');
 update profiles set role = 'admin' where id = '00000000-0000-0000-0000-0000000000d3';
 

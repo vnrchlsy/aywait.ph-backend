@@ -1,16 +1,22 @@
 {
   "name": "aywait.ph-backend",
   "version": "1.0.0",
-  "description": "",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "packageManager": "pnpm@9.7.0",
   "scripts": {
     "db:start": "supabase start",
     "db:reset": "supabase db reset",
-    "db:test": "supabase test db"
+    "db:test": "supabase test db",
+    "db:types": "mkdir -p types && supabase gen types typescript --local > types/database.types.ts && node scripts/copy-types.mjs",
+    "dev:users": "node --experimental-websocket scripts/dev-users.mjs"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
   "devDependencies": {
     "supabase": "^2.122.1"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0"
   }
 }
