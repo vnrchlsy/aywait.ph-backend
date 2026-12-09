@@ -52,12 +52,12 @@ select lives_ok($$insert into reports (plate_display, platform, categories, summ
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b1","role":"authenticated"}';
 
-select lives_ok($$insert into reports (plate_display, platform, categories, summary, incident_date, source_type, submitted_by)
-  select 'XYZ' || g, 'grab', '{other}', 'x', current_date - 1, 'verified_booking', '00000000-0000-0000-0000-0000000000b1'
+select lives_ok($$insert into reports (plate_display, platform, categories, summary, incident_date, source_type, evidence_path, submitted_by)
+  select 'XYZ' || g, 'grab', '{other}', 'x', current_date - 1, 'verified_booking', 'b1/e.jpg', '00000000-0000-0000-0000-0000000000b1'
   from generate_series(1, 4) g$$, 'passenger may reach 5 reports in 24h');
 
-select throws_ok($$insert into reports (plate_display, platform, categories, summary, incident_date, source_type, submitted_by)
-  values ('XYZ9', 'grab', '{other}', 'x', current_date - 1, 'verified_booking', '00000000-0000-0000-0000-0000000000b1')$$,
+select throws_ok($$insert into reports (plate_display, platform, categories, summary, incident_date, source_type, evidence_path, submitted_by)
+  values ('XYZ9', 'grab', '{other}', 'x', current_date - 1, 'verified_booking', 'b1/e.jpg', '00000000-0000-0000-0000-0000000000b1')$$,
   'P0001', 'rate_limited', '6th report in 24h rate limited');
 
 select * from finish();
