@@ -1,5 +1,5 @@
 begin;
-select plan(31);
+select plan(41);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000d1', 'pax1@aywait.test'),
@@ -25,6 +25,14 @@ values ('00000000-0000-0000-0000-0000000000f7', 'QQQ111', 'grab', '{other}', 'x'
         '00000000-0000-0000-0000-0000000000d2', now() - interval '2 days', now() - interval '2 days');
 select ok((select created_at >= now() - interval '1 minute' and updated_at >= now() - interval '1 minute'
            from reports where id = '00000000-0000-0000-0000-0000000000f7'), 'backdated created_at/updated_at forced to now()');
+
+-- Grant hardening and view shape.
+select table_privs_are('public', 'profiles', 'anon', array[]::text[], 'anon has no privileges on profiles');
+select table_privs_are('public', 'profiles', 'authenticated', array['SELECT'], 'authenticated has only SELECT on profiles');
+select ok((select 'security_barrier=true' = any(reloptions) from pg_class where oid = 'public.public_reports'::regclass), 'public_reports is security_barrier');
+select ok((select 'security_barrier=true' = any(reloptions) from pg_class where oid = 'public.plate_summary'::regclass), 'plate_summary is security_barrier');
+select ok((select not ('security_invoker=true' = any(coalesce(reloptions, '{}'))) from pg_class where oid = 'public.public_reports'::regclass), 'public_reports keeps owner rights');
+select columns_are('public', 'public_reports', array['id','plate','plate_display','platform','categories','summary','incident_date','incident_time','area','source_type','source_url','source_site','created_at'], 'public_reports exposes exactly the 13 safe columns');
 
 -- ===== anon =====
 set local role anon;
@@ -60,6 +68,18 @@ select throws_ok($$insert into reports (plate_display, platform, categories, sum
 select throws_ok($$insert into reports (plate_display, platform, categories, summary, incident_date, source_type, evidence_path, submitted_by, reviewed_at)
   values ('NEW1234', 'grab', '{other}', 'x', current_date - 1, 'verified_booking', 'd1/z.jpg', '00000000-0000-0000-0000-0000000000d1', now())$$,
   '42501', null, 'passenger cannot set reviewed_at');
+select throws_ok($$insert into reports (plate_display, platform, categories, summary, incident_date, submitted_by, source_type)
+  values ('NEW1234', 'grab', '{other}', 'x', current_date - 1, '00000000-0000-0000-0000-0000000000d1', 'verified_booking')$$,
+  '42501', null, 'passenger insert without evidence_path rejected');
+select throws_ok($$insert into reports (plate_display, platform, categories, summary, incident_date, submitted_by, source_type, evidence_path, source_url, source_site)
+  values ('NEW1234', 'grab', '{other}', 'x', current_date - 1, '00000000-0000-0000-0000-0000000000d1', 'public_post', 'd1/z.jpg', 'https://x.com/p', 'facebook')$$,
+  '42501', null, 'passenger cannot insert public_post');
+select throws_ok($$insert into reports (plate_display, platform, categories, summary, incident_date, submitted_by, source_type, evidence_path, reviewed_by)
+  values ('NEW1234', 'grab', '{other}', 'x', current_date - 1, '00000000-0000-0000-0000-0000000000d1', 'verified_booking', 'd1/z.jpg', '00000000-0000-0000-0000-0000000000d3')$$,
+  '42501', null, 'passenger cannot set reviewed_by');
+select throws_ok($$insert into reports (plate_display, platform, categories, summary, incident_date, submitted_by, source_type, evidence_path, admin_note)
+  values ('NEW1234', 'grab', '{other}', 'x', current_date - 1, '00000000-0000-0000-0000-0000000000d1', 'verified_booking', 'd1/z.jpg', 'sneaky')$$,
+  '42501', null, 'passenger cannot set admin_note');
 select lives_ok($$insert into reports (id, plate_display, platform, categories, summary, incident_date, source_type, evidence_path, submitted_by, created_at)
   values ('00000000-0000-0000-0000-0000000000f8', 'NEW1234', 'grab', '{other}', 'x', current_date - 1, 'verified_booking', 'd1/z.jpg', '00000000-0000-0000-0000-0000000000d1', now() - interval '2 days')$$,
   'valid pending passenger insert succeeds (backdated created_at accepted but forced)');
@@ -75,7 +95,6 @@ update review_requests set status = 'kept';
 reset role;
 select is((select status::text from review_requests where id = '00000000-0000-0000-0000-0000000000e9'), 'open', 'passenger cannot update review_requests');
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000d1","role":"authenticated"}';
 
 -- ===== passenger d2 cannot see d1 =====
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000d2","role":"authenticated"}';
