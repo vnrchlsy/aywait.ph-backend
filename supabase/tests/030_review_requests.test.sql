@@ -1,5 +1,5 @@
 begin;
-select plan(10);
+select plan(12);
 
 select lives_ok($$insert into review_requests (id, plate, reason, message, contact_email)
   values ('00000000-0000-0000-0000-0000000000e1', 'abc 1234', 'wrong_plate', 'please check', 'Driver@Example.COM')$$,
@@ -7,6 +7,11 @@ select lives_ok($$insert into review_requests (id, plate, reason, message, conta
 select is((select plate from review_requests where id = '00000000-0000-0000-0000-0000000000e1'), 'ABC1234', 'plate normalized by trigger');
 select is((select contact_email from review_requests where id = '00000000-0000-0000-0000-0000000000e1'), 'driver@example.com', 'contact_email stored lowercase');
 select is((select status::text from review_requests where id = '00000000-0000-0000-0000-0000000000e1'), 'open', 'status defaults to open');
+
+select lives_ok($$insert into review_requests (id, plate, reason, message, contact_email)
+  values ('00000000-0000-0000-0000-0000000000e2', 'ABC1234', 'new_owner', null, 'other4@example.com')$$,
+  'null message accepted');
+select is((select message from review_requests where id = '00000000-0000-0000-0000-0000000000e2'), null, 'message stored as null');
 
 select throws_ok(format($$insert into review_requests (plate, reason, message, contact_email)
   values ('ABC1234', 'other', %L, 'other1@example.com')$$, repeat('x', 1001)),

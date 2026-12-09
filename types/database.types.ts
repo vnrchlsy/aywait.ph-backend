@@ -23,7 +23,21 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "profiles": {
+            "dispute_codes": {
+                  Row: {
+                    "attempts": number,"code_hash": string,"created_at": string | null,"email": string,"expires_at": string,"id": string,"used_at": string | null,"verified_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"code_hash": string,"created_at"?: string | null,"email": string,"expires_at": string,"id"?: string,"used_at"?: string | null,"verified_at"?: string | null
+                  }
+                  Update: {
+                    "attempts"?: number,"code_hash"?: string,"created_at"?: string | null,"email"?: string,"expires_at"?: string,"id"?: string,"used_at"?: string | null,"verified_at"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"profiles": {
                   Row: {
                     "created_at": string | null,"id": string,"role": Database["public"]['Enums']["user_role"]
                   }
@@ -39,14 +53,14 @@ export type Database = {
                   ]
                 },"reports": {
                   Row: {
-                    "admin_note": string | null,"area": string | null,"categories": (Database["public"]['Enums']["report_category"])[],"created_at": string,"evidence_path": string | null,"id": string,"incident_date": string,"incident_time": string | null,"plate": string,"plate_display": string,"platform": Database["public"]['Enums']["platform"],"reviewed_at": string | null,"reviewed_by": string | null,"source_site": Database["public"]['Enums']["source_site"] | null,"source_type": Database["public"]['Enums']["source_type"],"source_url": string | null,"status": Database["public"]['Enums']["report_status"],"submitted_by": string | null,"summary": string,"updated_at": string
+                    "admin_note": string | null,"area": string | null,"categories": (Database["public"]['Enums']["report_category"])[],"contested_at": string | null,"created_at": string,"evidence_path": string | null,"id": string,"incident_date": string,"incident_time": string | null,"plate": string,"plate_display": string,"platform": Database["public"]['Enums']["platform"],"reviewed_at": string | null,"reviewed_by": string | null,"source_site": Database["public"]['Enums']["source_site"] | null,"source_type": Database["public"]['Enums']["source_type"],"source_url": string | null,"status": Database["public"]['Enums']["report_status"],"submitted_by": string | null,"summary": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "admin_note"?: string | null,"area"?: string | null,"categories": (Database["public"]['Enums']["report_category"])[],"created_at"?: string,"evidence_path"?: string | null,"id"?: string,"incident_date": string,"incident_time"?: string | null,"plate": string,"plate_display": string,"platform": Database["public"]['Enums']["platform"],"reviewed_at"?: string | null,"reviewed_by"?: string | null,"source_site"?: Database["public"]['Enums']["source_site"] | null,"source_type": Database["public"]['Enums']["source_type"],"source_url"?: string | null,"status"?: Database["public"]['Enums']["report_status"],"submitted_by"?: string | null,"summary": string,"updated_at"?: string
+                    "admin_note"?: string | null,"area"?: string | null,"categories": (Database["public"]['Enums']["report_category"])[],"contested_at"?: string | null,"created_at"?: string,"evidence_path"?: string | null,"id"?: string,"incident_date": string,"incident_time"?: string | null,"plate": string,"plate_display": string,"platform": Database["public"]['Enums']["platform"],"reviewed_at"?: string | null,"reviewed_by"?: string | null,"source_site"?: Database["public"]['Enums']["source_site"] | null,"source_type": Database["public"]['Enums']["source_type"],"source_url"?: string | null,"status"?: Database["public"]['Enums']["report_status"],"submitted_by"?: string | null,"summary": string,"updated_at"?: string
                   }
                   Update: {
-                    "admin_note"?: string | null,"area"?: string | null,"categories"?: (Database["public"]['Enums']["report_category"])[],"created_at"?: string,"evidence_path"?: string | null,"id"?: string,"incident_date"?: string,"incident_time"?: string | null,"plate"?: string,"plate_display"?: string,"platform"?: Database["public"]['Enums']["platform"],"reviewed_at"?: string | null,"reviewed_by"?: string | null,"source_site"?: Database["public"]['Enums']["source_site"] | null,"source_type"?: Database["public"]['Enums']["source_type"],"source_url"?: string | null,"status"?: Database["public"]['Enums']["report_status"],"submitted_by"?: string | null,"summary"?: string,"updated_at"?: string
+                    "admin_note"?: string | null,"area"?: string | null,"categories"?: (Database["public"]['Enums']["report_category"])[],"contested_at"?: string | null,"created_at"?: string,"evidence_path"?: string | null,"id"?: string,"incident_date"?: string,"incident_time"?: string | null,"plate"?: string,"plate_display"?: string,"platform"?: Database["public"]['Enums']["platform"],"reviewed_at"?: string | null,"reviewed_by"?: string | null,"source_site"?: Database["public"]['Enums']["source_site"] | null,"source_type"?: Database["public"]['Enums']["source_type"],"source_url"?: string | null,"status"?: Database["public"]['Enums']["report_status"],"submitted_by"?: string | null,"summary"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -65,14 +79,14 @@ isOneToOne: false
                   ]
                 },"review_requests": {
                   Row: {
-                    "admin_note": string | null,"contact_email": string,"created_at": string,"id": string,"message": string,"plate": string,"reason": Database["public"]['Enums']["review_reason"],"report_id": string | null,"resolved_at": string | null,"resolved_by": string | null,"status": Database["public"]['Enums']["review_status"]
+                    "admin_note": string | null,"contact_email": string,"created_at": string,"id": string,"message": string | null,"plate": string,"proof_path": string | null,"reason": Database["public"]['Enums']["review_reason"],"report_id": string | null,"resolved_at": string | null,"resolved_by": string | null,"status": Database["public"]['Enums']["review_status"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "admin_note"?: string | null,"contact_email": string,"created_at"?: string,"id"?: string,"message": string,"plate": string,"reason": Database["public"]['Enums']["review_reason"],"report_id"?: string | null,"resolved_at"?: string | null,"resolved_by"?: string | null,"status"?: Database["public"]['Enums']["review_status"]
+                    "admin_note"?: string | null,"contact_email": string,"created_at"?: string,"id"?: string,"message"?: string | null,"plate": string,"proof_path"?: string | null,"reason": Database["public"]['Enums']["review_reason"],"report_id"?: string | null,"resolved_at"?: string | null,"resolved_by"?: string | null,"status"?: Database["public"]['Enums']["review_status"]
                   }
                   Update: {
-                    "admin_note"?: string | null,"contact_email"?: string,"created_at"?: string,"id"?: string,"message"?: string,"plate"?: string,"reason"?: Database["public"]['Enums']["review_reason"],"report_id"?: string | null,"resolved_at"?: string | null,"resolved_by"?: string | null,"status"?: Database["public"]['Enums']["review_status"]
+                    "admin_note"?: string | null,"contact_email"?: string,"created_at"?: string,"id"?: string,"message"?: string | null,"plate"?: string,"proof_path"?: string | null,"reason"?: Database["public"]['Enums']["review_reason"],"report_id"?: string | null,"resolved_at"?: string | null,"resolved_by"?: string | null,"status"?: Database["public"]['Enums']["review_status"]
                   }
                   Relationships: [
                     {
@@ -123,15 +137,32 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "is_admin":
+            "check_dispute_code":
+{ Args: { "p_code_hash": string,"p_email": string }; Returns: boolean
+                           },
+"create_dispute_code":
+{ Args: { "p_code_hash": string,"p_email": string }; Returns: undefined
+                           },
+"is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "normalize_plate":
 { Args: { "": string }; Returns: string
+                           },
+"remove_report":
+{ Args: { "p_id": string,"p_note": string }; Returns: undefined
+                           },
+"resolve_dispute":
+{ Args: { "p_id": string,"p_note": string,"p_outcome": string }; Returns: {
+              "contact_email": string,"outcome": string,"plate": string
+            }[]
+                           },
+"submit_dispute":
+{ Args: { "p_email": string,"p_proof_path": string,"p_reason": Database["public"]['Enums']["review_reason"],"p_report_id": string }; Returns: string
                            }
           }
           Enums: {
-            "platform": "move_it"|"angkas"|"joyride"|"grab"|"other","report_category": "harassment"|"reckless_driving"|"route_deviation"|"unsafe_gear"|"overcharging"|"other","report_status": "pending"|"published"|"rejected"|"removed","review_reason": "wrong_plate"|"false_report"|"other","review_status": "open"|"kept"|"removed","source_site": "facebook"|"tiktok"|"reddit"|"other","source_type": "verified_booking"|"public_post","user_role": "passenger"|"admin"
+            "platform": "move_it"|"angkas"|"joyride"|"grab"|"other","report_category": "harassment"|"reckless_driving"|"route_deviation"|"unsafe_gear"|"overcharging"|"other","report_status": "pending"|"verified"|"contested"|"archived","review_reason": "wrong_plate"|"false_report"|"other"|"new_owner"|"borrowed_vehicle"|"cleared_by_platform"|"unredacted_pii","review_status": "open"|"kept"|"removed","source_site": "facebook"|"tiktok"|"reddit"|"other","source_type": "verified_booking"|"public_post","user_role": "passenger"|"admin"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -251,7 +282,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "platform": ["move_it", "angkas", "joyride", "grab", "other"],"report_category": ["harassment", "reckless_driving", "route_deviation", "unsafe_gear", "overcharging", "other"],"report_status": ["pending", "published", "rejected", "removed"],"review_reason": ["wrong_plate", "false_report", "other"],"review_status": ["open", "kept", "removed"],"source_site": ["facebook", "tiktok", "reddit", "other"],"source_type": ["verified_booking", "public_post"],"user_role": ["passenger", "admin"]
+            "platform": ["move_it", "angkas", "joyride", "grab", "other"],"report_category": ["harassment", "reckless_driving", "route_deviation", "unsafe_gear", "overcharging", "other"],"report_status": ["pending", "verified", "contested", "archived"],"review_reason": ["wrong_plate", "false_report", "other", "new_owner", "borrowed_vehicle", "cleared_by_platform", "unredacted_pii"],"review_status": ["open", "kept", "removed"],"source_site": ["facebook", "tiktok", "reddit", "other"],"source_type": ["verified_booking", "public_post"],"user_role": ["passenger", "admin"]
           }
         }
 } as const
