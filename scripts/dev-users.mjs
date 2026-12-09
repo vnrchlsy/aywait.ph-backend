@@ -59,7 +59,7 @@ const passenger = await ensureUser('passenger@aywait.test', 'passenger')
 
 // Incident dates are relative so they never fall in the future.
 const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10)
-const reviewed = { status: 'published', submitted_by: admin.id, reviewed_by: admin.id, reviewed_at: new Date().toISOString() }
+const reviewed = { status: 'verified', submitted_by: admin.id, reviewed_by: admin.id, reviewed_at: new Date().toISOString() }
 
 const fixtures = [
   {
