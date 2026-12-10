@@ -1,5 +1,5 @@
 begin;
-select plan(91);
+select plan(96);
 
 -- ===== seed =====
 insert into auth.users (id, email) values
@@ -223,7 +223,8 @@ do $$ begin
 end $$;
 select is((select status::text from reports where id = '00000000-0000-0000-0000-0000000081a5'), 'contested', 'R5 contested by dispute');
 set local role authenticated;
-select lives_ok($$select public.remove_report('00000000-0000-0000-0000-0000000081a5', 'Shows a face')$$, 'admin removes contested report');
+select results_eq($$select contact_email, plate from public.remove_report('00000000-0000-0000-0000-0000000081a5', 'Shows a face')$$,
+  $$values ('d5@x.test'::text, 'RMV1234'::text)$$, 'admin removes contested report: returns the dispute it closed (email, plate)');
 reset role;
 select results_eq(
   $$select status::text, contested_at, admin_note from reports where id = '00000000-0000-0000-0000-0000000081a5'$$,
@@ -235,10 +236,23 @@ select results_eq(
   'remove: open dispute removed with moderator note');
 update reports set admin_note = 'Pending note' where id = '00000000-0000-0000-0000-0000000081a3';
 set local role authenticated;
-select lives_ok($$select public.remove_report('00000000-0000-0000-0000-0000000081a3')$$, 'admin removes a pending report without a note');
+select is_empty($$select * from public.remove_report('00000000-0000-0000-0000-0000000081a3')$$,
+  'admin removes a pending report without a note: no dispute closed, no rows returned');
 reset role;
 select results_eq($$select status::text, admin_note from reports where id = '00000000-0000-0000-0000-0000000081a3'$$,
   $$values ('archived'::text, 'Pending note'::text)$$, 'pending report archived; null note keeps the earlier note');
+set local role authenticated;
+select is_empty($$select * from public.remove_report('00000000-0000-0000-0000-0000000081a5', 'again')$$,
+  'removing an already-removed report returns no rows (its dispute is already closed)');
+select is_empty($$select * from public.remove_report('00000000-0000-0000-0000-0000000081ff')$$,
+  'removing an unknown report returns no rows');
+reset role;
+select is((select admin_note from reports where id = '00000000-0000-0000-0000-0000000081a5'), 'Shows a face',
+  'removing an already-archived report changes nothing');
+select is((select pg_get_function_result('public.remove_report(uuid, text)'::regprocedure)),
+  'TABLE(contact_email text, plate text)', 'remove_report returns table(contact_email, plate)');
+select is((select prosecdef from pg_proc where oid = 'public.remove_report(uuid, text)'::regprocedure), true,
+  'remove_report is security definer');
 
 -- ===== legacy plate-level rows (report_id null) do not block disputes =====
 insert into review_requests (plate, reason, message, contact_email)

@@ -150,7 +150,9 @@ isOneToOne: false
 { Args: { "": string }; Returns: string
                            },
 "remove_report":
-{ Args: { "p_id": string,"p_note"?: string }; Returns: undefined
+{ Args: { "p_id": string,"p_note"?: string }; Returns: {
+              "contact_email": string,"plate": string
+            }[]
                            },
 "resolve_dispute":
 { Args: { "p_id": string,"p_note"?: string,"p_outcome": string }; Returns: {
