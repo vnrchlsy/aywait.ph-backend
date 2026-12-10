@@ -18,14 +18,16 @@ pnpm dev:users           # dev users + report fixtures (idempotent)
 
 `pnpm db:reset` rebuilds the database from migrations; run `pnpm dev:users` again afterwards.
 
+Report statuses: `pending` (waiting for a moderator), `verified` (public), `contested` (hidden while a dispute is open) and `archived` (removed for good, or a dispute against it was upheld). Only `verified` reports are public.
+
 ### Dev users and fixtures
 
 Users `admin@aywait.test` (role admin) and `passenger@aywait.test`, password from `DEV_USER_PASSWORD`.
 
 | Plate | Fixture |
 | --- | --- |
-| ABC1234 | 3 published (2 public_post: facebook, tiktok; 1 verified_booking): harassment 2, reckless_driving 1, route_deviation 1 |
-| XYZ5678 | 1 published |
+| ABC1234 | 3 verified (2 public_post: facebook, tiktok; 1 verified_booking): harassment 2, reckless_driving 1, route_deviation 1 |
+| XYZ5678 | 1 verified |
 | DEF4321 | 1 pending (submitted by the passenger) |
 | GHI7890 | 1 pending (submitted by the passenger) |
 | NAA9012 | no reports |
@@ -65,23 +67,71 @@ update public.profiles set role = 'admin' where id = '<auth user id>';
 
    (Use your real domains if they differ; add Vercel preview URLs only if you need sign-in on previews.)
 6. Make yourself admin: sign in once on either site so your profile exists, then run the SQL from "Making a user an admin" above.
-7. **Security advisor:** it flags `public_reports` and `plate_summary` as "Security Definer View". This is intended: `anon` has no access to `reports`, so the views run with owner rights and are `security_barrier`, and they expose only safe columns of published reports. Do not switch them to `security_invoker`.
+7. **Security advisor:** it flags `public_reports` and `plate_summary` as "Security Definer View". This is intended: `anon` has no access to `reports`, so the views run with owner rights and are `security_barrier`, and they expose only safe columns of `verified` reports. Do not switch them to `security_invoker`.
 
 ### User deletion procedure (Data Privacy Act requests)
 
-For a passenger who asks to have their account and data deleted:
+Run the SQL in the SQL editor. Where a step says "on the admin site", do it there instead: the
+moderator functions check the signed-in admin, so they don't run from the SQL editor.
+
+#### A passenger (has an account and submitted reports)
 
 1. In **Auth → Users**, find the user by email and copy their user id.
-2. Set their reports to `removed`, either one by one on the admin site or in the SQL editor:
+2. Check whether any of their reports has an open dispute:
 
    ```sql
-   update public.reports set status = 'removed' where submitted_by = '<user id>';
+   select r.id, r.plate_display, r.status
+   from public.reports r
+   join public.review_requests rr on rr.report_id = r.id and rr.status = 'open'
+   where r.submitted_by = '<user id>';
    ```
-3. Delete their evidence screenshots under `evidence/<user id>/`: in **Storage → evidence**, open the folder and delete its files, or use the storage API with the service role key (`supabase.storage.from('evidence').remove([...paths])`).
-4. Delete the auth user (**Auth → Users → Delete user**). Their profile is deleted with it; their reports stay (status `removed`) with `submitted_by` set to null.
 
-For a review request contact (e.g. a driver who asked for a review) who asks to have their data deleted, delete their review requests:
+   For each row, open the report on the admin site and **Remove** it. That archives the report, closes
+   the dispute as upheld and emails the disputer the outcome.
+3. Archive the rest of their reports (hidden from the public; the record stays):
 
-```sql
-delete from public.review_requests where contact_email = lower('<email>');
-```
+   ```sql
+   update public.reports
+   set status = 'archived', contested_at = null
+   where submitted_by = '<user id>' and status <> 'archived';
+   ```
+4. Delete their evidence screenshots under `evidence/<user id>/`: in **Storage → evidence**, open the folder and delete its files, or use the storage API with the service role key (`supabase.storage.from('evidence').remove([...paths])`).
+5. Delete the auth user (**Auth → Users → Delete user**). Their profile is deleted with it; their reports stay (status `archived`) with `submitted_by` set to null.
+
+#### A disputer (driver or owner who filed a dispute; no account)
+
+Disputers are identified only by the email they confirmed. Use it trimmed and lowercase, as stored.
+
+1. List their disputes and any proof photos:
+
+   ```sql
+   select id, plate, report_id, status, proof_path
+   from public.review_requests
+   where contact_email = lower(trim('<email>'));
+   ```
+2. If any is `open`, its report is hidden (`contested`) until the dispute is decided. Either decide it
+   first on the admin site (**Disputes → Uphold** or **Reject**), or, if the person withdraws it, put
+   the report back up before deleting the dispute:
+
+   ```sql
+   update public.reports r
+   set status = 'verified', contested_at = null
+   from public.review_requests rr
+   where rr.report_id = r.id
+     and rr.status = 'open'
+     and rr.contact_email = lower(trim('<email>'))
+     and r.status = 'contested';
+   ```
+
+   Don't skip this: once the dispute row is gone, nothing in the admin site can bring a contested
+   report back.
+3. Delete each `proof_path` from step 1 (if not null) from the private `dispute-proof` bucket: in
+   **Storage → dispute-proof** delete those files, or use the storage API with the service role key
+   (`supabase.storage.from('dispute-proof').remove([...paths])`). Do this before step 4; the paths are
+   only recorded in those rows.
+4. Delete their disputes and their email codes:
+
+   ```sql
+   delete from public.review_requests where contact_email = lower(trim('<email>'));
+   delete from public.dispute_codes where email = lower(trim('<email>'));
+   ```

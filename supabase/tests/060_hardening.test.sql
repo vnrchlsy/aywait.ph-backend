@@ -30,7 +30,7 @@ select throws_ok(format($$insert into reports (plate_display, platform, categori
   '23514', null, '21-char plate_display rejected');
 
 -- ===== deleting users keeps their reports =====
-update reports set status = 'published', reviewed_by = '00000000-0000-0000-0000-0000000000a8', reviewed_at = now()
+update reports set status = 'verified', reviewed_by = '00000000-0000-0000-0000-0000000000a8', reviewed_at = now()
   where id = '00000000-0000-0000-0000-0000000000c6';
 insert into review_requests (id, plate, report_id, reason, message, contact_email, status, resolved_by, resolved_at)
 values ('00000000-0000-0000-0000-0000000000e6', 'HRD123', '00000000-0000-0000-0000-0000000000c6', 'other', 'x',
