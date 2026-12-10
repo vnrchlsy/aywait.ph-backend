@@ -160,7 +160,7 @@ isOneToOne: false
             }[]
                            },
 "submit_dispute":
-{ Args: { "p_email": string,"p_proof_path"?: string,"p_reason": Database["public"]['Enums']["review_reason"],"p_report_id": string }; Returns: string
+{ Args: { "p_email": string,"p_message"?: string,"p_proof_path"?: string,"p_reason": Database["public"]['Enums']["review_reason"],"p_report_id": string }; Returns: string
                            }
           }
           Enums: {

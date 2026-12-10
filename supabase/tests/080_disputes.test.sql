@@ -34,9 +34,9 @@ select is(has_table_privilege('anon', 'public.dispute_codes', 'select'), false, 
 select is(has_table_privilege('authenticated', 'public.dispute_codes', 'select'), false, 'authenticated has no select on dispute_codes');
 
 -- ===== function grants =====
-select is(has_function_privilege('anon', 'public.submit_dispute(text, uuid, public.review_reason, text)', 'execute'), false, 'anon cannot execute submit_dispute');
-select is(has_function_privilege('authenticated', 'public.submit_dispute(text, uuid, public.review_reason, text)', 'execute'), false, 'authenticated cannot execute submit_dispute');
-select is(has_function_privilege('service_role', 'public.submit_dispute(text, uuid, public.review_reason, text)', 'execute'), true, 'service_role can execute submit_dispute');
+select is(has_function_privilege('anon', 'public.submit_dispute(text, uuid, public.review_reason, text, text)', 'execute'), false, 'anon cannot execute submit_dispute');
+select is(has_function_privilege('authenticated', 'public.submit_dispute(text, uuid, public.review_reason, text, text)', 'execute'), false, 'authenticated cannot execute submit_dispute');
+select is(has_function_privilege('service_role', 'public.submit_dispute(text, uuid, public.review_reason, text, text)', 'execute'), true, 'service_role can execute submit_dispute');
 select is(has_function_privilege('anon', 'public.create_dispute_code(text, text)', 'execute')
        or has_function_privilege('authenticated', 'public.create_dispute_code(text, text)', 'execute'), false, 'anon/authenticated cannot execute create_dispute_code');
 select is(has_function_privilege('anon', 'public.check_dispute_code(text, text)', 'execute')
@@ -122,8 +122,8 @@ select throws_ok($$select public.submit_dispute('d3@x.test', '00000000-0000-0000
   'P0001', 'report_not_disputable', 'archived report not disputable');
 select throws_ok($$select public.submit_dispute('d3@x.test', '00000000-0000-0000-0000-0000000081ff', 'new_owner', null)$$,
   'P0001', 'report_not_disputable', 'unknown report not disputable');
-select throws_ok($$select public.submit_dispute('d3@x.test', '00000000-0000-0000-0000-0000000081a4', 'other', null)$$,
-  'P0001', 'invalid_reason', 'reason other refused');
+select throws_ok($$select public.submit_dispute('d3@x.test', '00000000-0000-0000-0000-0000000081a4', null, null)$$,
+  'P0001', 'invalid_reason', 'missing reason refused');
 select throws_ok($$select public.submit_dispute('d3@x.test', '00000000-0000-0000-0000-0000000081a4', 'false_report', null)$$,
   'P0001', 'invalid_reason', 'legacy reason false_report refused');
 
