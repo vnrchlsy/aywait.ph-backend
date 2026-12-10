@@ -1,5 +1,5 @@
 begin;
-select plan(86);
+select plan(91);
 
 -- ===== seed =====
 insert into auth.users (id, email) values
@@ -282,6 +282,30 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000080ad","role":"authenticated"}';
 select is((select count(*)::int from storage.objects where bucket_id = 'dispute-proof'), 1, 'admin can read dispute proof');
 reset role;
+
+-- Delete: admins only, and only in dispute-proof (the storage API path; the GUC lets SQL delete here).
+set local storage.allow_delete_query = 'true';
+insert into storage.objects (bucket_id, name) values ('evidence', 'seed/evidence-keep.jpg');
+select ok(exists(select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects'
+                 and policyname = 'dispute_proof_admin_delete' and cmd = 'DELETE'),
+  'dispute_proof_admin_delete policy exists');
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000080a1","role":"authenticated"}';
+delete from storage.objects where bucket_id = 'dispute-proof';
+reset role;
+select is((select count(*)::int from storage.objects where bucket_id = 'dispute-proof'), 1, 'passenger cannot delete dispute proof');
+set local role anon;
+delete from storage.objects where bucket_id = 'dispute-proof';
+reset role;
+select is((select count(*)::int from storage.objects where bucket_id = 'dispute-proof'), 1, 'anon cannot delete dispute proof');
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000080ad","role":"authenticated"}';
+delete from storage.objects where bucket_id = 'evidence' and name = 'seed/evidence-keep.jpg';
+delete from storage.objects where bucket_id = 'dispute-proof' and name = 'seed/proof.jpg';
+reset role;
+select is((select count(*)::int from storage.objects where bucket_id = 'dispute-proof'), 0, 'admin can delete dispute proof');
+select is((select count(*)::int from storage.objects where bucket_id = 'evidence' and name = 'seed/evidence-keep.jpg'), 1,
+  'admin still cannot delete evidence objects');
 
 select * from finish();
 rollback;
