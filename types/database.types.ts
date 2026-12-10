@@ -164,7 +164,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "platform": "move_it"|"angkas"|"joyride"|"grab"|"other","report_category": "harassment"|"reckless_driving"|"route_deviation"|"unsafe_gear"|"overcharging"|"other","report_status": "pending"|"verified"|"contested"|"archived","review_reason": "wrong_plate"|"false_report"|"other"|"new_owner"|"borrowed_vehicle"|"cleared_by_platform"|"unredacted_pii","review_status": "open"|"kept"|"removed","source_site": "facebook"|"tiktok"|"reddit"|"other","source_type": "verified_booking"|"public_post","user_role": "passenger"|"admin"
+            "platform": "move_it"|"angkas"|"joyride"|"grab"|"green_gsm"|"other","report_category": "harassment"|"reckless_driving"|"route_deviation"|"unsafe_gear"|"overcharging"|"other","report_status": "pending"|"verified"|"contested"|"archived","review_reason": "wrong_plate"|"false_report"|"other"|"new_owner"|"borrowed_vehicle"|"cleared_by_platform"|"unredacted_pii","review_status": "open"|"kept"|"removed","source_site": "facebook"|"tiktok"|"reddit"|"other","source_type": "verified_booking"|"public_post","user_role": "passenger"|"admin"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -284,7 +284,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "platform": ["move_it", "angkas", "joyride", "grab", "other"],"report_category": ["harassment", "reckless_driving", "route_deviation", "unsafe_gear", "overcharging", "other"],"report_status": ["pending", "verified", "contested", "archived"],"review_reason": ["wrong_plate", "false_report", "other", "new_owner", "borrowed_vehicle", "cleared_by_platform", "unredacted_pii"],"review_status": ["open", "kept", "removed"],"source_site": ["facebook", "tiktok", "reddit", "other"],"source_type": ["verified_booking", "public_post"],"user_role": ["passenger", "admin"]
+            "platform": ["move_it", "angkas", "joyride", "grab", "green_gsm", "other"],"report_category": ["harassment", "reckless_driving", "route_deviation", "unsafe_gear", "overcharging", "other"],"report_status": ["pending", "verified", "contested", "archived"],"review_reason": ["wrong_plate", "false_report", "other", "new_owner", "borrowed_vehicle", "cleared_by_platform", "unredacted_pii"],"review_status": ["open", "kept", "removed"],"source_site": ["facebook", "tiktok", "reddit", "other"],"source_type": ["verified_booking", "public_post"],"user_role": ["passenger", "admin"]
           }
         }
 } as const
