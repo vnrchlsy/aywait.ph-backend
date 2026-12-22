@@ -114,7 +114,7 @@ isOneToOne: false
           Views: {
             "plate_summary": {
                   Row: {
-                    "category_counts": Json | null,"last_incident_date": string | null,"plate": string,"plate_display": string | null,"report_count": number | null
+                    "category_counts": Json | null,"last_incident_date": string | null,"plate": string,"plate_display": string | null,"report_count": number | null,"source_count": number | null,"under_review_count": number | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -122,14 +122,14 @@ isOneToOne: false
                   ]
                 },"public_reports": {
                   Row: {
-                    "area": string | null,"categories": (Database["public"]['Enums']["report_category"])[],"created_at": string,"id": string,"incident_date": string,"incident_time": string | null,"plate": string,"plate_display": string,"platform": Database["public"]['Enums']["platform"],"source_site": Database["public"]['Enums']["source_site"] | null,"source_type": Database["public"]['Enums']["source_type"],"source_url": string | null,"summary": string
+                    "categories": (Database["public"]['Enums']["report_category"])[],"created_at": string,"id": string,"incident_date": string | null,"plate": string,"plate_display": string,"platform": Database["public"]['Enums']["platform"],"source_site": Database["public"]['Enums']["source_site"] | null,"source_type": Database["public"]['Enums']["source_type"],"source_url": string | null,"summary": string
                   }
                   ComputedFields: never
                   Insert: {
-                           "area"?: string | null,"categories"?: (Database["public"]['Enums']["report_category"])[] | null,"created_at"?: string | null,"id"?: string | null,"incident_date"?: string | null,"incident_time"?: string | null,"plate"?: string | null,"plate_display"?: string | null,"platform"?: Database["public"]['Enums']["platform"] | null,"source_site"?: Database["public"]['Enums']["source_site"] | null,"source_type"?: Database["public"]['Enums']["source_type"] | null,"source_url"?: string | null,"summary"?: string | null
+                           "categories"?: (Database["public"]['Enums']["report_category"])[] | null,"created_at"?: string | null,"id"?: string | null,"incident_date"?: never,"plate"?: string | null,"plate_display"?: string | null,"platform"?: Database["public"]['Enums']["platform"] | null,"source_site"?: Database["public"]['Enums']["source_site"] | null,"source_type"?: Database["public"]['Enums']["source_type"] | null,"source_url"?: string | null,"summary"?: string | null
                          }
                         Update: {
-                           "area"?: string | null,"categories"?: (Database["public"]['Enums']["report_category"])[] | null,"created_at"?: string | null,"id"?: string | null,"incident_date"?: string | null,"incident_time"?: string | null,"plate"?: string | null,"plate_display"?: string | null,"platform"?: Database["public"]['Enums']["platform"] | null,"source_site"?: Database["public"]['Enums']["source_site"] | null,"source_type"?: Database["public"]['Enums']["source_type"] | null,"source_url"?: string | null,"summary"?: string | null
+                           "categories"?: (Database["public"]['Enums']["report_category"])[] | null,"created_at"?: string | null,"id"?: string | null,"incident_date"?: never,"plate"?: string | null,"plate_display"?: string | null,"platform"?: Database["public"]['Enums']["platform"] | null,"source_site"?: Database["public"]['Enums']["source_site"] | null,"source_type"?: Database["public"]['Enums']["source_type"] | null,"source_url"?: string | null,"summary"?: string | null
                          }
                         Relationships: [
                     

@@ -1,5 +1,5 @@
 begin;
-select plan(96);
+select plan(97);
 
 -- ===== seed =====
 insert into auth.users (id, email) values
@@ -161,8 +161,10 @@ select results_eq(
   'reject: dispute kept, resolved_by admin, note');
 select isnt((select resolved_at from review_requests where id = (select id from d1_dispute)), null, 'reject: resolved_at set');
 
-select throws_ok($$select public.submit_dispute('d2@x.test', '00000000-0000-0000-0000-0000000081a2', 'wrong_plate', null)$$,
-  'P0001', 'dispute_recent', 'plate disputed within 30 days refused after resolution');
+select throws_ok($$select public.submit_dispute('d2@x.test', '00000000-0000-0000-0000-0000000081a1', 'wrong_plate', null)$$,
+  'P0001', 'dispute_recent', 'the same report cannot be disputed again within 30 days');
+select lives_ok($$select public.submit_dispute('d2@x.test', '00000000-0000-0000-0000-0000000081a2', 'wrong_plate', null)$$,
+  'another report on the plate can be disputed once the first is settled');
 
 -- uphold path on a fresh plate
 do $$ begin
