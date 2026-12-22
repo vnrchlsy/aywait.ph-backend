@@ -1,5 +1,5 @@
 begin;
-select plan(12);
+select plan(15);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000b1', 'sub1@aywait.test'),
@@ -23,6 +23,14 @@ select throws_ok($$insert into reports (plate_display, platform, categories, sum
 select throws_ok($$insert into reports (plate_display, platform, categories, summary, incident_date, source_type, submitted_by)
   values ('ABC1234', 'angkas', '{}', 'x', current_date - 1, 'verified_booking', '00000000-0000-0000-0000-0000000000b2')$$,
   '23514', null, 'empty categories rejected');
+
+select lives_ok($$insert into reports (plate_display, platform, categories, summary, incident_date, source_type, submitted_by)
+  values ('1301-00000123456', 'angkas', '{harassment}', '', current_date - 1, 'verified_booking', '00000000-0000-0000-0000-0000000000b2')$$,
+  'a 15-digit temporary plate and an empty summary are accepted');
+select is((select plate from reports where submitted_by = '00000000-0000-0000-0000-0000000000b2'), '130100000123456', 'temporary plate normalized');
+select throws_ok($$insert into reports (plate_display, platform, categories, summary, incident_date, source_type, submitted_by)
+  values ('1301-0000012345', 'angkas', '{harassment}', 'x', current_date - 1, 'verified_booking', '00000000-0000-0000-0000-0000000000b2')$$,
+  '23514', null, 'a 14-digit number is rejected');
 
 select throws_ok(format($$insert into reports (plate_display, platform, categories, summary, incident_date, source_type, submitted_by)
   values ('ABC1234', 'angkas', '{harassment}', %L, current_date - 1, 'verified_booking', '00000000-0000-0000-0000-0000000000b2')$$, repeat('x', 501)),
