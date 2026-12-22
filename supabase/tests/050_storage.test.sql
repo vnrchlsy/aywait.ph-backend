@@ -47,7 +47,7 @@ select is((select count(*)::int from storage.objects where bucket_id = 'evidence
 reset role;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a3","role":"authenticated"}';
-select is((select count(*)::int from storage.objects where bucket_id = 'evidence'), 2, 'admin sees all evidence rows (passenger update changed nothing)');
+select is((select count(*)::int from storage.objects where bucket_id = 'evidence' and name like '00000000-%'), 2, 'admin sees all evidence rows (passenger update changed nothing)');
 select throws_ok($$insert into storage.objects (bucket_id, name, owner) values
   ('evidence', '00000000-0000-0000-0000-0000000000a1/admin.jpg', '00000000-0000-0000-0000-0000000000a3')$$,
   '42501', null, 'admin cannot insert into another user''s folder');

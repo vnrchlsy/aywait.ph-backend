@@ -1,5 +1,5 @@
 begin;
-select plan(41);
+select plan(44);
 
 -- Tests assume empty tables; clear dev fixtures (rolled back at the end).
 delete from review_requests;
@@ -36,7 +36,7 @@ select table_privs_are('public', 'profiles', 'authenticated', array['SELECT'], '
 select ok((select 'security_barrier=true' = any(reloptions) from pg_class where oid = 'public.public_reports'::regclass), 'public_reports is security_barrier');
 select ok((select 'security_barrier=true' = any(reloptions) from pg_class where oid = 'public.plate_summary'::regclass), 'plate_summary is security_barrier');
 select ok((select not ('security_invoker=true' = any(coalesce(reloptions, '{}'))) from pg_class where oid = 'public.public_reports'::regclass), 'public_reports keeps owner rights');
-select columns_are('public', 'public_reports', array['id','plate','plate_display','platform','categories','summary','incident_date','incident_time','area','source_type','source_url','source_site','created_at'], 'public_reports exposes exactly the 13 safe columns');
+select columns_are('public', 'public_reports', array['id','plate','plate_display','platform','categories','summary','incident_date','source_type','source_url','source_site','created_at'], 'public_reports exposes exactly the 11 safe columns');
 
 -- ===== anon =====
 set local role anon;
@@ -45,23 +45,30 @@ select throws_ok($$select evidence_path from reports$$, '42501', null, 'anon can
 select throws_ok($$select * from review_requests$$, '42501', null, 'anon cannot select review_requests');
 select throws_ok($$insert into review_requests (plate, reason, message, contact_email) values ('ABC1234','other','x','a@example.com')$$,
   '42501', null, 'anon cannot insert review_requests');
-select is((select count(*)::int from public_reports where plate = 'ABC1234'), 2, 'anon sees only the 2 verified rows for the plate');
+select throws_ok($$select * from public_reports$$, '42501', null, 'anon cannot read public_reports (no bulk copy)');
+select throws_ok($$select * from plate_summary$$, '42501', null, 'anon cannot read plate_summary (no bulk copy)');
+select throws_ok($$update public_reports set summary = 'x'$$, '42501', null, 'anon cannot update through view');
+select throws_ok($$delete from public_reports$$, '42501', null, 'anon cannot delete through view');
+
+-- ===== the site's server =====
+reset role;
+set local role service_role;
+select is((select count(*)::int from public_reports where plate = 'ABC1234'), 2, 'server sees only the 2 verified rows for the plate');
 select is((select count(*)::int from public_reports where id in
   ('00000000-0000-0000-0000-0000000000f3','00000000-0000-0000-0000-0000000000f4','00000000-0000-0000-0000-0000000000f5','00000000-0000-0000-0000-0000000000f6')), 0,
-  'anon never sees pending/archived rows');
+  'server never sees pending/archived rows');
 select is((select report_count from plate_summary where plate = 'ABC1234'), 2, 'plate_summary report_count counts reports');
 select is((select category_counts from plate_summary where plate = 'ABC1234'), '{"harassment":2,"reckless_driving":1}'::jsonb, 'category_counts per category');
-select is((select last_incident_date from plate_summary where plate = 'ABC1234'), current_date - 1, 'last_incident_date is max');
+select is((select last_incident_date from plate_summary where plate = 'ABC1234'), date_trunc('month', current_date - 1)::date, 'last_incident_date is the month of the latest');
 select is((select count(*)::int from plate_summary where plate = 'XYZ999'), 0, 'plate with no verified reports absent from summary');
 select throws_ok($$select submitted_by from public_reports$$, '42703', null, 'public_reports hides submitted_by');
 select throws_ok($$select admin_note from public_reports$$, '42703', null, 'public_reports hides admin_note');
-select throws_ok($$update public_reports set summary = 'x'$$, '42501', null, 'anon cannot update through view');
-select throws_ok($$delete from public_reports$$, '42501', null, 'anon cannot delete through view');
 
 -- ===== passenger d1 =====
 reset role;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000d1","role":"authenticated"}';
+select throws_ok($$select * from public_reports$$, '42501', null, 'signed-in passenger cannot read public_reports');
 select is((select count(*)::int from reports), 2, 'passenger reads only own reports (d1 has 2)');
 select throws_ok($$insert into reports (plate_display, platform, categories, summary, incident_date, source_type, evidence_path, submitted_by, status)
   values ('NEW1234', 'grab', '{other}', 'x', current_date - 1, 'verified_booking', '00000000-0000-0000-0000-0000000000d1/z.jpg', '00000000-0000-0000-0000-0000000000d1', 'verified')$$,

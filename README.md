@@ -67,7 +67,7 @@ update public.profiles set role = 'admin' where id = '<auth user id>';
 
    (Use your real domains if they differ; add Vercel preview URLs only if you need sign-in on previews.)
 6. Make yourself admin: sign in once on either site so your profile exists, then run the SQL from "Making a user an admin" above.
-7. **Security advisor:** it flags `public_reports` and `plate_summary` as "Security Definer View". This is intended: `anon` has no access to `reports`, so the views run with owner rights and are `security_barrier`, and they expose only safe columns of `verified` reports. Do not switch them to `security_invoker`.
+7. **Security advisor:** it may flag `public_reports` and `plate_summary` as "Security Definer View". This is intended: the views run with owner rights, are `security_barrier`, and expose only safe columns. Only the service role can read them, so nobody can copy every report with the public key. Do not switch them to `security_invoker`, and do not grant them to `anon` or `authenticated`.
 
 ### User deletion procedure (Data Privacy Act requests)
 
